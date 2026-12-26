@@ -1,0 +1,8 @@
+fastapi>=0.111.0
+uvicorn>=0.29.0
+pydantic>=2.0.0
+# Install these in Python 3.11 to load the shipped pain_scale_model.joblib directly:
+joblib==1.6.0
+numpy==2.4.6
+scikit-learn==1.9.1
+pandas==3.1.2

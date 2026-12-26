@@ -1,0 +1,39 @@
+# Maven / Java build artifacts
+backend/target/
+target/
+*.jar
+*.war
+*.ear
+*.class
+*.log
+hs_err_pid*
+
+# Python / FastAPI / ML caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets & local environment overrides
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.properties
+
+# IDEs & editors
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

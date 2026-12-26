@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoPathos AI — Pain Monitor Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app">
+    <header class="topbar">
+        <div class="brand-wrap">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="brand">GeoPathos <span>AI</span></h1>
+                <p class="subtitle">Real-Time Multi-Sensor Pain Intensity Backend · Offline Ready</p>
+            </div>
+        </div>
+        <div class="status-pills">
+            <span class="pill" id="pillSse"><i class="dot"></i><span>Stream</span></span>
+            <span class="pill" id="pillEsp"><i class="dot"></i><span>ESP32</span></span>
+            <span class="pill" id="pillMl"><i class="dot"></i><span>ML Engine</span></span>
+            <span class="pill neutral" id="pillDb"><i class="dot"></i><span>In-Memory</span></span>
+            <a class="pill neutral" href="/api-docs.html" style="text-decoration:none;cursor:pointer;"><span>API Docs</span></a>
+        </div>
+    </header>
+
+    <div class="notice-banner" id="modelNotice">
+        <strong>Model Alignment Note:</strong>
+        <span id="modelNoticeText">Checking AI/ML service status...</span>
+    </div>
+
+    <!-- Hero Row: Pain Gauge + Vitals -->
+    <section class="hero-grid">
+        <article class="card gauge-card">
+            <div class="card-head">
+                <span class="eyebrow">AI Pain Intensity</span>
+                <span class="source-badge" id="predictionSource">Waiting</span>
+            </div>
+
+            <div class="gauge-wrap">
+                <svg class="gauge-svg" viewBox="0 0 240 145">
+                    <path class="gauge-track" d="M 24 128 A 96 96 0 0 1 216 128"/>
+                    <path class="gauge-arc" id="gaugeArc" d="M 24 128 A 96 96 0 0 1 216 128"/>
+                </svg>
+                <div class="gauge-center">
+                    <div class="gauge-value" id="painValue">--</div>
+                    <div class="gauge-max">/ 10.0</div>
+                </div>
+            </div>
+
+            <div class="severity-row">
+                <span class="severity-pill" id="severityBadge">Waiting for data</span>
+                <span class="meta-text" id="scaleClass">Scale: --</span>
+                <span class="meta-text" id="confidenceVal">Conf: --</span>
+            </div>
+
+            <div class="factors">
+                <div class="factor">
+                    <span>HR</span>
+                    <div class="bar"><div class="fill hr" id="fHr"></div></div>
+                    <em id="fHrVal">0.0</em>
+                </div>
+                <div class="factor">
+                    <span>HRV</span>
+                    <div class="bar"><div class="fill hrv" id="fHrv"></div></div>
+                    <em id="fHrvVal">0.0</em>
+                </div>
+                <div class="factor">
+                    <span>GSR</span>
+                    <div class="bar"><div class="fill gsr" id="fGsr"></div></div>
+                    <em id="fGsrVal">0.0</em>
+                </div>
+                <div class="factor">
+                    <span>Temp</span>
+                    <div class="bar"><div class="fill temp" id="fTemp"></div></div>
+                    <em id="fTempVal">0.0</em>
+                </div>
+            </div>
+        </article>
+
+        <div class="vitals-grid">
+            <article class="card vital-card" id="cardHr">
+                <div class="card-head">
+                    <span class="eyebrow">Heart Rate</span>
+                    <span class="sensor-tag" id="tagHr">MAX30102</span>
+                </div>
+                <div class="vital-num cyan"><span id="hrValue">--</span><small>BPM</small></div>
+                <div class="vital-foot">Avg: <strong id="avgHr">--</strong> BPM · Resting ref: 72</div>
+            </article>
+
+            <article class="card vital-card" id="cardHrv">
+                <div class="card-head">
+                    <span class="eyebrow">HRV · RMSSD</span>
+                    <span class="sensor-tag" id="tagHrv">MAX30102</span>
+                </div>
+                <div class="vital-num green"><span id="hrvValue">--</span><small>ms</small></div>
+                <div class="vital-foot">Avg: <strong id="avgHrv">--</strong> ms · Lower = higher stress</div>
+            </article>
+
+            <article class="card vital-card" id="cardGsr">
+                <div class="card-head">
+                    <span class="eyebrow">GSR Conductance</span>
+                    <span class="sensor-tag" id="tagGsr">tinyGSR</span>
+                </div>
+                <div class="vital-num amber"><span id="gsrValue">--</span><small>ADC</small></div>
+                <div class="vital-foot">Baseline: <strong id="gsrBaseVal">2048</strong> ADC</div>
+            </article>
+
+            <article class="card vital-card" id="cardTemp">
+                <div class="card-head">
+                    <span class="eyebrow">Skin Temperature</span>
+                    <span class="sensor-tag" id="tagTemp">DS18B20</span>
+                </div>
+                <div class="vital-num coral"><span id="tempValue">--</span><small>°C</small></div>
+                <div class="vital-foot">Normal ref: 36.6 °C · Alert ≥ 37.8 °C</div>
+            </article>
+
+            <article class="card wide summary-strip">
+                <div><span class="eyebrow">Total Readings</span><strong id="totalReadings">0</strong></div>
+                <div><span class="eyebrow">Avg Pain</span><strong id="avgPain">--</strong></div>
+                <div><span class="eyebrow">Peak Pain</span><strong id="maxPain">--</strong></div>
+                <div><span class="eyebrow">Last Source</span><strong id="lastSource">--</strong></div>
+                <div><span class="eyebrow">Finger</span><strong id="fingerStatus">--</strong></div>
+            </article>
+        </div>
+    </section>
+
+    <!-- Charts Row -->
+    <section class="charts-grid">
+        <article class="card chart-card">
+            <div class="card-head">
+                <div>
+                    <span class="eyebrow">Live Trend Analytics</span>
+                    <h2 class="card-title">Multi-Sensor History</h2>
+                </div>
+                <div class="tabs" id="trendTabs">
+                    <button class="tab active" data-series="pain">Pain</button>
+                    <button class="tab" data-series="hr">HR</button>
+                    <button class="tab" data-series="hrv">HRV</button>
+                    <button class="tab" data-series="gsr">GSR</button>
+                    <button class="tab" data-series="temp">Temp</button>
+                </div>
+            </div>
+            <canvas id="trendCanvas" class="chart-canvas"></canvas>
+            <div class="chart-foot">
+                <span id="trendMeta">Waiting for readings...</span>
+                <span>Auto-updated via Server-Sent Events</span>
+            </div>
+        </article>
+
+        <article class="card chart-card">
+            <div class="card-head">
+                <div>
+                    <span class="eyebrow">MAX30102 IR AC</span>
+                    <h2 class="card-title">Live PPG Waveform</h2>
+                </div>
+                <span class="meta-text" id="ppgMeta">0 Hz</span>
+            </div>
+            <canvas id="ppgCanvas" class="chart-canvas"></canvas>
+            <div class="chart-foot">
+                <span>Pulsatile AC signal from ESP32 / Simulator</span>
+                <span id="irMeta">IR: --</span>
+            </div>
+        </article>
+    </section>
+
+    <!-- Controls + Hardware Health + Alerts -->
+    <section class="ops-grid">
+        <article class="card">
+            <div class="card-head">
+                <span class="eyebrow">ESP32 & Simulator Controls</span>
+                <span class="meta-text" id="espUrlLabel">http://192.168.4.1</span>
+            </div>
+
+            <div class="control-block">
+                <label class="ctrl-label">Demo Simulator (no ESP32 needed)</label>
+                <div class="btn-row">
+                    <select id="simMode">
+                        <option value="wave">Wave Cycle (0–10)</option>
+                        <option value="calm">Calm / Low Pain</option>
+                        <option value="mild">Mild Pain</option>
+                        <option value="moderate">Moderate Pain</option>
+                        <option value="severe">Severe Pain</option>
+                    </select>
+                    <button class="btn primary" id="simToggleBtn">Start Simulator</button>
+                </div>
+            </div>
+
+            <div class="control-block">
+                <label class="ctrl-label">Manual Reading Test (POST /predict)</label>
+                <div class="mini-inputs">
+                    <input type="number" id="inHr" step="0.5" value="98" placeholder="HR" title="Heart Rate BPM">
+                    <input type="number" id="inHrv" step="0.5" value="24" placeholder="HRV" title="HRV RMSSD ms">
+                    <input type="number" id="inGsr" step="10" value="2550" placeholder="GSR" title="GSR ADC">
+                    <input type="number" id="inTemp" step="0.1" value="37.1" placeholder="Temp" title="Temp °C">
+                </div>
+                <button class="btn" id="sendTestBtn" style="margin-top:8px;width:100%;">Send Test Reading & Predict</button>
+            </div>
+
+            <div class="btn-row wrap" style="margin-top:14px;">
+                <button class="btn" id="calibrateBtn">Calibrate GSR</button>
+                <button class="btn" id="pollToggleBtn">Pause ESP32 Poll</button>
+                <a class="btn" href="/api/export.csv" download="geopathos-readings.csv">Export CSV</a>
+                <button class="btn danger" id="clearBtn">Clear Data</button>
+            </div>
+
+            <div class="sensor-health">
+                <div class="sh-item"><span>MAX30102</span><strong id="shPpg">--</strong></div>
+                <div class="sh-item"><span>tinyGSR</span><strong id="shGsr">--</strong></div>
+                <div class="sh-item"><span>DS18B20</span><strong id="shTemp">--</strong></div>
+                <div class="sh-item"><span>Uptime</span><strong id="shUptime">--</strong></div>
+                <div class="sh-item"><span>Free RAM</span><strong id="shHeap">--</strong></div>
+                <div class="sh-item"><span>Version</span><strong id="shVer">--</strong></div>
+            </div>
+        </article>
+
+        <article class="card">
+            <div class="card-head">
+                <span class="eyebrow">Clinical Alerts</span>
+                <span class="meta-text" id="alertCount">0 active</span>
+            </div>
+            <div class="alerts-list" id="alertsList">
+                <div class="empty-state">No alerts triggered yet. Moderate ≥ 4.5, Severe ≥ 7.0.</div>
+            </div>
+        </article>
+    </section>
+
+    <!-- Recent Readings Table -->
+    <section class="card table-card">
+        <div class="card-head">
+            <div>
+                <span class="eyebrow">Telemetry Log</span>
+                <h2 class="card-title">Recent Predictions</h2>
+            </div>
+            <span class="meta-text">POST endpoint for ESP32: <code>http://192.168.4.2:8000/predict</code></span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Time</th>
+                    <th>Source</th>
+                    <th>HR (BPM)</th>
+                    <th>HRV (ms)</th>
+                    <th>GSR</th>
+                    <th>Temp (°C)</th>
+                    <th>Pain / 10</th>
+                    <th>Severity</th>
+                    <th>Engine</th>
+                </tr>
+                </thead>
+                <tbody id="readingsBody">
+                <tr><td colspan="10" class="empty-state">No readings yet — connect ESP32 to GeoPathos_AI or click Start Simulator.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer class="footer">
+        GeoPathos AI Health Monitor Backend · Spring Boot 4.2 + Java 21 · Prototype monitoring system (not a medical diagnosis device).
+    </footer>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

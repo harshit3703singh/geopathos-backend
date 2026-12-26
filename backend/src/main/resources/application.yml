@@ -1,0 +1,49 @@
+server:
+  address: 0.0.0.0
+  port: 8000
+
+spring:
+  application:
+    name: geopathos-backend
+  # Database disabled by default — activate with --spring.profiles.active=postgres when PostgreSQL is ready
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+geopathos:
+  storage:
+    max-history: 500
+    max-alerts: 100
+  ml:
+    enabled: true
+    base-url: http://127.0.0.1:8001
+    timeout-ms: 1500
+  esp32:
+    # When laptop connects to GeoPathos_AI hotspot, ESP32 serves /data at 192.168.4.1
+    base-url: http://192.168.4.1
+    poll-enabled: true
+    poll-interval-ms: 1000
+    timeout-ms: 900
+  thresholds:
+    gsr-baseline: 2048
+    resting-hr: 72.0
+    resting-hrv: 45.0
+    normal-temp: 36.6
+    moderate-pain-alert: 4.5
+    severe-pain-alert: 7.0
+    high-temp-alert: 37.8
+    high-hr-alert: 115.0

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoPathos API Explorer (Offline)</title>
+    <style>
+        :root { --bg:#070b0f; --card:#0e151c; --border:#1e2d3a; --text:#eef6fa; --muted:#7f95a6; --cyan:#22e6f0; --green:#2ee68d; --amber:#f9b938; --coral:#ff5c6c; }
+        * { box-sizing:border-box; }
+        body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif; padding:20px; }
+        .wrap { max-width:1180px; margin:0 auto; }
+        .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+        h1 { margin:0; font-size:22px; }
+        h1 span { color:var(--cyan); }
+        a.back { color:var(--cyan); text-decoration:none; border:1px solid var(--border); padding:7px 12px; border-radius:9px; font-size:12.5px; font-weight:700; }
+        .search { width:100%; background:var(--card); border:1px solid var(--border); color:var(--text); padding:10px 14px; border-radius:10px; font-size:13px; margin-bottom:16px; }
+        .group { margin-bottom:18px; }
+        .group-title { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0 0 8px 2px; font-weight:700; }
+        .ep { background:var(--card); border:1px solid var(--border); border-radius:12px; margin-bottom:8px; overflow:hidden; }
+        .ep-head { display:flex; align-items:center; gap:10px; padding:11px 14px; cursor:pointer; }
+        .ep-head:hover { background:#121c25; }
+        .method { font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:6px; min-width:58px; text-align:center; }
+        .GET { background:rgba(34,230,240,.14); color:var(--cyan); }
+        .POST { background:rgba(46,230,141,.14); color:var(--green); }
+        .PUT { background:rgba(249,185,56,.15); color:var(--amber); }
+        .DELETE { background:rgba(255,92,108,.14); color:var(--coral); }
+        .path { font-family:Consolas,monospace; font-size:13px; font-weight:700; color:#fff; }
+        .desc { font-size:12px; color:var(--muted); margin-left:auto; text-align:right; }
+        .ep-body { display:none; padding:12px 14px 14px; border-top:1px solid var(--border); background:#091017; }
+        .ep.open .ep-body { display:block; }
+        textarea { width:100%; min-height:70px; background:#070b0f; border:1px solid var(--border); color:var(--cyan); border-radius:8px; padding:8px; font-family:Consolas,monospace; font-size:12px; margin-bottom:8px; }
+        button.run { border:1px solid rgba(34,230,240,.5); background:rgba(34,230,240,.14); color:var(--cyan); font-weight:700; font-size:12px; padding:7px 14px; border-radius:8px; cursor:pointer; }
+        pre { background:#070b0f; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:12px; overflow:auto; max-height:260px; margin:8px 0 0; color:#cfe3f0; }
+        .meta { color:var(--muted); font-size:12px; margin-bottom:8px; }
+        @media(max-width:720px){ .desc { display:none; } }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="top">
+        <div>
+            <h1>GeoPathos <span>API Explorer</span></h1>
+            <div class="meta" id="meta">Loading endpoints...</div>
+        </div>
+        <a class="back" href="/">← Back to Dashboard</a>
+    </div>
+    <input class="search" id="search" placeholder="Search endpoints (e.g. sensor, alerts, predict, simulator, device)...">
+    <div id="list"></div>
+</div>
+<script>
+let all = [];
+async function load() {
+    const res = await fetch('/api/docs');
+    const data = await res.json();
+    all = data.endpoints || [];
+    document.getElementById('meta').textContent = `${data.total_endpoints} REST endpoints · v${data.version} · 100% Offline Interactive Tester`;
+    render('');
+}
+function render(q) {
+    const term = q.toLowerCase();
+    const filtered = all.filter(e => !term || (e.group + e.method + e.path + e.description).toLowerCase().includes(term));
+    const groups = {};
+    filtered.forEach(e => { (groups[e.group] ||= []).push(e); });
+    const list = document.getElementById('list');
+    list.innerHTML = Object.entries(groups).map(([g, eps]) => `
+        <div class="group">
+            <div class="group-title">${g} (${eps.length})</div>
+            ${eps.map((e, i) => {
+                const uid = `${g.replace(/\W/g,'')}_${i}`;
+                const hasBody = e.method === 'POST' || e.method === 'PUT';
+                const isSse = e.path === '/api/stream';
+                return `<div class="ep" id="ep_${uid}">
+                    <div class="ep-head" onclick="document.getElementById('ep_${uid}').classList.toggle('open')">
+                        <span class="method ${e.method}">${e.method}</span>
+                        <span class="path">${e.path}</span>
+                        <span class="desc">${e.description}</span>
+                    </div>
+                    <div class="ep-body">
+                        <div class="meta">${e.description}</div>
+                        ${hasBody ? `<textarea id="body_${uid}">${e.sample_body || '{}'}</textarea>` : ''}
+                        ${isSse ? `<div class="meta">Streaming endpoint — open <a style="color:#22e6f0" href="${e.path}" target="_blank">${e.path}</a> in a tab or subscribe via EventSource.</div>`
+                                : `<button class="run" onclick="runEp('${uid}','${e.method}','${e.path}',${hasBody})">Try it now</button><pre id="out_${uid}">Click "Try it now" to send a live request.</pre>`}
+                    </div>
+                </div>`;
+            }).join('')}
+        </div>
+    `).join('');
+}
+async function runEp(uid, method, path, hasBody) {
+    const out = document.getElementById('out_' + uid);
+    out.textContent = 'Sending...';
+    try {
+        const opts = { method };
+        if (hasBody) {
+            opts.headers = { 'Content-Type': 'application/json' };
+            opts.body = document.getElementById('body_' + uid).value;
+        }
+        const res = await fetch(path, opts);
+        const text = await res.text();
+        let pretty = text;
+        try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+        out.textContent = `HTTP ${res.status} ${res.statusText}\n\n${pretty}`;
+    } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+    }
+}
+document.getElementById('search').addEventListener('input', e => render(e.target.value));
+load();
+</script>
+</body>
+</html>
