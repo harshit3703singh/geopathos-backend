@@ -204,6 +204,7 @@ if __name__ == "__main__":
             "java", "-jar", str(JAR),
             "--server.address=127.0.0.1",
             f"--server.port={PORT}",
+            "--spring.profiles.active=memory",
             "--geopathos.esp32.poll-enabled=false",
             "--geopathos.ml.enabled=false",
         ],

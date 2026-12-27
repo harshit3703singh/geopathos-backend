@@ -20,7 +20,7 @@ geopathos backend/
 Double-click **`start-backend.bat`** (or run Maven from `backend/`):
 - Dashboard: **http://localhost:8000**
 - ESP32 endpoint: **http://192.168.4.2:8000/predict**
-- Storage: **In-Memory** (PostgreSQL JPA schema & profile are already prepared, disabled for now)
+- Storage: **PostgreSQL** (default profile; loads `.env` from the repo root or `backend/` — pass `--spring.profiles.active=memory` for in-memory mode)
 
 Even before connecting the ESP32, open http://localhost:8000 and click **Start Simulator** to see the live pain gauge, HR/HRV/GSR/Temp cards, PPG waveform, alerts, and CSV export!
 
@@ -56,16 +56,29 @@ Because of this feature mismatch:
 - The dashboard clearly displays which engine generated every reading (`JOBLIB_RANDOM_FOREST`, `PYTHON_PHYSIOLOGICAL_BRIDGE`, or `JAVA_HEURISTIC_FALLBACK`).
 - Whenever you retrain a model on `[hr, hrv, gsr, temp]`, drop it into `ml-service/main.py` and the Spring Boot backend will automatically switch to it with zero Java code changes!
 
-## Enabling PostgreSQL Later
+## PostgreSQL Configuration
 
-Everything is already wired up under `@Profile("postgres")`:
-1. Create database `geopathos` in PostgreSQL.
-2. Optionally run `backend/src/main/resources/db/migration/V1__init.sql` (or let Hibernate `ddl-auto: update` create tables).
-3. Start Spring Boot with:
-   ```bash
-   mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+PostgreSQL is the **default profile** (`postgres`), persisting both `pain_readings` and `pain_alerts`.
+
+1. Copy `.env.example` to `.env` (gitignored) and set your connection values:
+   ```properties
+   DB_HOST=localhost
+   DB_PORT=5432
+   DB_NAME=geopathos
+   DB_USER=postgres
+   DB_PASSWORD=your-password-here
+   DB_SSLMODE=prefer
    ```
-   Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` env vars as needed.
+   Spring Boot automatically imports `.env` from either the repo root or `backend/`, and environment variables override `.env` values. Set `DB_SSLMODE=disable` if your PostgreSQL server does not have SSL enabled.
+2. Apply `backend/src/main/resources/db/migration/V1__init.sql` to your database (or let Hibernate `ddl-auto: update` create the tables on startup).
+3. Start Spring Boot normally (uses PostgreSQL by default):
+   ```bash
+   mvn spring-boot:run
+   ```
+4. To run temporarily without PostgreSQL (in-memory storage):
+   ```bash
+   mvn spring-boot:run -Dspring-boot.run.profiles=memory
+   ```
 
 ## REST API Summary (50 Endpoints + Offline Explorer)
 

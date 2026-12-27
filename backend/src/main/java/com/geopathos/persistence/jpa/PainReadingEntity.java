@@ -41,10 +41,10 @@ public class PainReadingEntity {
 
     private Double confidence;
 
-    @Column(name = "prediction_valid")
+    @Column(name = "prediction_valid", nullable = false)
     private Boolean predictionValid;
 
-    @Column(name = "prediction_status", length = 24)
+    @Column(name = "prediction_status", nullable = false, length = 24)
     private String predictionStatus;
 
     @Column(name = "prediction_source", nullable = false, length = 48)

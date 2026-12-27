@@ -37,3 +37,6 @@ CREATE TABLE IF NOT EXISTS pain_alerts (
     value        DOUBLE PRECISION NOT NULL,
     message      VARCHAR(255) NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_pain_alerts_created_at
+    ON pain_alerts (created_at DESC);

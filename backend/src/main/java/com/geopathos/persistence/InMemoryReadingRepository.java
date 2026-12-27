@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 @Repository
-@Profile("!postgres")
+@Profile("memory")
 public class InMemoryReadingRepository implements ReadingRepository {
 
     private final int maxHistory;
@@ -30,7 +30,7 @@ public class InMemoryReadingRepository implements ReadingRepository {
 
     @Override
     public String storageMode() {
-        return "IN_MEMORY (PostgreSQL ready — disabled for now)";
+        return "IN_MEMORY (memory profile active)";
     }
 
     @Override
