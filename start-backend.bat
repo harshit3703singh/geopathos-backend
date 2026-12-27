@@ -6,7 +6,7 @@ echo   GeoPathos AI Health Monitor — Spring Boot Backend
 echo   Dashboard: http://localhost:8000
 echo   API Docs:  http://localhost:8000/api-docs.html
 echo   ESP32 API: http://192.168.4.2:8000/predict
-echo   Storage:   In-Memory (PostgreSQL profile ready)
+echo   Storage:   PostgreSQL (default; loads ..\.env — use memory profile to run offline)
 echo ======================================================
 cd /d "%~dp0backend"
 if exist "target\geopathos-backend-1.0.0.jar" (

@@ -5,15 +5,13 @@ server:
 spring:
   application:
     name: geopathos-backend
-  # Database disabled by default — activate with --spring.profiles.active=postgres when PostgreSQL is ready
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration
-      - org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  profiles:
+    # Connects to PostgreSQL by default. Pass --spring.profiles.active=memory to use in-memory storage.
+    default: postgres
 
 management:
   endpoints:
